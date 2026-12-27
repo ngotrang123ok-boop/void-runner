@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Void Runner — Space Exploration</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 fill=%22%23090909%22/><path d=%22M6 16h20l-7-7v14z%22 fill=%22%23ff5a1f%22/></svg>" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="gameCanvas" aria-label="Bản đồ không gian"></canvas>
+
+    <header class="topbar">
+      <button class="brand" id="brandButton" aria-label="Quay về menu">
+        <span class="brand-mark"><i></i><i></i><i></i></span>
+        <span>VOID RUNNER</span>
+      </button>
+      <div class="mission-status">
+        <span class="status-dot"></span>
+        <span id="missionName">MISSION 01</span>
+      </div>
+      <button class="icon-button" id="soundButton" aria-label="Tắt âm thanh">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5l4.5 4V5Zm4.5 3.5a5 5 0 0 1 0 7m2.8-9.8a9 9 0 0 1 0 12.6"/></svg>
+      </button>
+    </header>
+
+    <aside class="telemetry">
+      <div class="telemetry-label">DISTANCE</div>
+      <div class="distance"><span id="distanceValue">0048.2</span><small>KM</small></div>
+      <div class="signal">
+        <span>SIGNAL</span>
+        <div class="signal-bars"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </aside>
+
+    <aside class="stats">
+      <div class="stat">
+        <div class="stat-head"><span>SHIELD</span><strong id="shieldValue">100%</strong></div>
+        <div class="meter"><i id="shieldBar"></i></div>
+      </div>
+      <div class="stat">
+        <div class="stat-head"><span>CRYSTALS</span><strong id="crystalValue">0 / 12</strong></div>
+        <div class="meter crystal-meter"><i id="crystalBar"></i></div>
+      </div>
+    </aside>
+
+    <main class="briefing" id="briefing">
+      <p class="eyebrow">SECTOR / KEPLER-186F</p>
+      <h1>THE<br /><em>VOID</em></h1>
+      <p class="brief-copy">Thu thập 12 tinh thể ngoài hành tinh và duy trì khiên trước khi vùng tối nuốt chửng tàu.</p>
+      <button class="launch-button" id="launchButton">
+        <span>BẮT ĐẦU NHIỆM VỤ</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+      <div class="controls">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DI CHUYỂN</span>
+        <span><kbd>SHIFT</kbd> TĂNG TỐC</span>
+      </div>
+    </main>
+
+    <div class="result-panel" id="resultPanel" aria-live="polite">
+      <p class="eyebrow" id="resultEyebrow">NHIỆM VỤ HOÀN TẤT</p>
+      <h2 id="resultTitle">VỀ ĐÍCH</h2>
+      <button class="launch-button" id="restartButton"><span>CHƠI LẠI</span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+
+    <div class="touch-controls" id="touchControls" aria-label="Điều khiển phi thuyền">
+      <button class="touch-button touch-up" data-key="w" aria-label="Đi lên">▲</button>
+      <button class="touch-button touch-left" data-key="a" aria-label="Đi trái">◀</button>
+      <button class="touch-button touch-down" data-key="s" aria-label="Đi xuống">▼</button>
+      <button class="touch-button touch-right" data-key="d" aria-label="Đi phải">▶</button>
+    </div>
+    <button class="boost-button" id="boostButton" aria-label="Tăng tốc">BOOST</button>
+
+    <div class="vignette"></div>
+  </body>
+  <script src="game.js"></script>
+</html>
