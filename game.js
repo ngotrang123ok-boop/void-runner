@@ -6,11 +6,21 @@ const restartButton = document.getElementById("restartButton");
 const resultPanel = document.getElementById("resultPanel");
 const resultTitle = document.getElementById("resultTitle");
 const resultEyebrow = document.getElementById("resultEyebrow");
+const resultSummary = document.getElementById("resultSummary");
+const missionName = document.getElementById("missionName");
+const missionEyebrow = document.getElementById("missionEyebrow");
+const rewardValue = document.getElementById("rewardValue");
+const sectorToast = document.getElementById("sectorToast");
+const damageFlash = document.getElementById("damageFlash");
 
 let W = 0, H = 0, dpr = 1, running = false, ended = false;
 let stars = [], asteroids = [], crystals = [];
 let particles = [];
-let score = 0, shield = 100, distance = 48.2, elapsed = 0;
+let sector = 1, sectorCrystals = 0, totalCrystals = 0, credits = 0;
+let shield = 100, distance = 48.2, elapsed = 0;
+let damageTimer = 0, shakeTimer = 0, toastTimer = 0, hudFrame = 0;
+const sectorNames = ["KEPLER-186F", "ORION-7", "NOVA-IX"];
+const crystalsPerSector = 12;
 const keys = {};
 const ship = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, radius: 16 };
 
@@ -39,32 +49,39 @@ function makeStars() {
 function resetGame() {
   running = true;
   ended = false;
-  score = 0;
+  sector = 1;
+  sectorCrystals = 0;
+  totalCrystals = 0;
+  credits = 0;
   shield = 100;
   distance = 48.2;
   elapsed = 0;
+  damageTimer = 0;
+  shakeTimer = 0;
   asteroids = [];
   crystals = [];
   particles = [];
+  Object.keys(keys).forEach(key => { keys[key] = false; });
   ship.x = W * .72;
   ship.y = H * .52;
   ship.vx = ship.vy = ship.angle = 0;
-  for (let i = 0; i < 10; i++) spawnAsteroid(true);
-  for (let i = 0; i < 12; i++) spawnCrystal();
+  for (let i = 0; i < 8; i++) spawnAsteroid(true);
+  for (let i = 0; i < 5; i++) spawnCrystal();
+  briefing.classList.add("hidden");
   updateHud();
   resultPanel.classList.remove("visible");
-  briefing.classList.add("hidden");
   canvas.focus();
 }
 
 function spawnAsteroid(initial = false) {
+  const difficulty = 1 + (sector - 1) * .18;
   const r = 12 + Math.random() * 28;
   asteroids.push({
-    x: initial ? Math.random() * W : W + r,
-    y: Math.random() * H,
+    x: initial ? W * (.38 + Math.random() * .62) : W + r,
+    y: 75 + Math.random() * Math.max(1, H - 130),
     r,
-    vx: -(28 + Math.random() * 65),
-    vy: (Math.random() - .5) * 12,
+    vx: -(32 + Math.random() * 62) * difficulty,
+    vy: (Math.random() - .5) * 16,
     spin: (Math.random() - .5) * .8,
     angle: Math.random() * 6.28,
     points: Array.from({ length: 9 }, (_, i) => ({ a: i * 6.28 / 9, v: .72 + Math.random() * .35 }))
@@ -75,7 +92,7 @@ function spawnCrystal() {
   const isNear = crystals.length < 2;
   crystals.push({
     x: isNear ? W * (.35 + Math.random() * .45) : W + Math.random() * W,
-    y: 100 + Math.random() * (H - 200),
+    y: 90 + Math.random() * Math.max(1, H - 180),
     r: 9,
     phase: Math.random() * 6.28
   });
@@ -85,37 +102,61 @@ function update(dt) {
   elapsed += dt;
   if (!running) return;
 
-  const ax = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
-  const ay = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
-  const boost = keys.shift ? 1.8 : 1;
-  ship.vx += ax * 380 * boost * dt;
-  ship.vy += ay * 380 * boost * dt;
-  ship.vx *= Math.pow(.055, dt);
-  ship.vy *= Math.pow(.055, dt);
+  const ax = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+  const ay = (keys.s ? 1 : 0) - (keys.w ? 1 : 0);
+  const inputLength = Math.hypot(ax, ay) || 1;
+  const inputX = ax / inputLength, inputY = ay / inputLength;
+  const boosting = keys.shift;
+  const maxSpeed = boosting ? 470 : 330;
+  ship.vx += inputX * 1050 * dt;
+  ship.vy += inputY * 1050 * dt;
+  const drag = Math.exp(-(ax || ay ? 1.1 : 3.5) * dt);
+  ship.vx *= drag;
+  ship.vy *= drag;
+  const speed = Math.hypot(ship.vx, ship.vy);
+  if (speed > maxSpeed) {
+    ship.vx = ship.vx / speed * maxSpeed;
+    ship.vy = ship.vy / speed * maxSpeed;
+  }
   ship.x += ship.vx * dt;
   ship.y += ship.vy * dt;
-  ship.x = Math.max(55, Math.min(W - 55, ship.x));
-  ship.y = Math.max(85, Math.min(H - 45, ship.y));
+  const edge = Math.min(55, W / 2);
+  ship.x = Math.max(edge, Math.min(W - edge, ship.x));
+  ship.y = Math.max(82, Math.min(H - 44, ship.y));
   if (Math.abs(ship.vx) + Math.abs(ship.vy) > 8) ship.angle = Math.atan2(ship.vy, ship.vx);
 
-  distance += dt * (.8 + (keys.shift ? .8 : 0));
-  if (Math.floor(elapsed * 18) % 2 === 0) {
-    particles.push({ x: ship.x - Math.cos(ship.angle) * 20, y: ship.y - Math.sin(ship.angle) * 20, vx: -50 - Math.random() * 90, vy: (Math.random()-.5)*20, life: .4, r: 1+Math.random()*2 });
+  distance += dt * (.8 + (boosting ? .8 : 0));
+  if (Math.floor(elapsed * 30) !== Math.floor((elapsed - dt) * 30)) {
+    const exhaust = boosting ? 145 : 75;
+    particles.push({
+      x: ship.x - Math.cos(ship.angle) * 24,
+      y: ship.y - Math.sin(ship.angle) * 24,
+      vx: -Math.cos(ship.angle) * (exhaust + Math.random() * 75) + (Math.random() - .5) * 20,
+      vy: -Math.sin(ship.angle) * (exhaust + Math.random() * 75) + (Math.random() - .5) * 20,
+      life: boosting ? .55 : .35,
+      r: 1 + Math.random() * (boosting ? 3 : 2),
+      color: boosting ? "#ff9b5f" : "#83d6d0"
+    });
   }
+  damageTimer = Math.max(0, damageTimer - dt);
+  shakeTimer = Math.max(0, shakeTimer - dt);
+  toastTimer = Math.max(0, toastTimer - dt);
+  sectorToast.classList.toggle("visible", toastTimer > 0);
 
   asteroids.forEach(a => {
-    a.x += (a.vx - (keys.shift ? 28 : 0)) * dt;
+    a.x += (a.vx - (boosting ? 34 : 0)) * dt;
     a.y += a.vy * dt;
     a.angle += a.spin * dt;
   });
   asteroids = asteroids.filter(a => a.x > -80);
-  if (asteroids.length < 10 && Math.random() < dt * .9) spawnAsteroid();
+  const asteroidLimit = 8 + (sector - 1) * 2;
+  if (asteroids.length < asteroidLimit && Math.random() < dt * (.75 + sector * .18)) spawnAsteroid();
 
   crystals.forEach(c => {
-    c.x -= (30 + (keys.shift ? 28 : 0)) * dt;
+    c.x -= (30 + (boosting ? 34 : 0)) * dt;
   });
   crystals = crystals.filter(c => c.x > -30);
-  while (crystals.length < 5) spawnCrystal();
+  while (crystals.length < 4) spawnCrystal();
 
   for (const a of asteroids) {
     const dx = ship.x - a.x, dy = ship.y - a.y;
@@ -123,7 +164,12 @@ function update(dt) {
       shield -= 18;
       a.x = -100;
       burst(ship.x, ship.y, "#83d6d0", 14);
-      if (shield <= 0) endGame(false);
+      damageTimer = .22;
+      shakeTimer = .24;
+      if (shield <= 0) {
+        endGame(false);
+        break;
+      }
       updateHud();
     }
   }
@@ -132,15 +178,46 @@ function update(dt) {
     if (dx*dx + dy*dy < (ship.radius + c.r + 8) ** 2) {
       const cx = c.x, cy = c.y;
       c.x = -100;
-      score++;
+      sectorCrystals++;
+      totalCrystals++;
+      credits += 100 * sector;
       burst(cx, cy, "#ff5a1f", 18);
+      burst(cx, cy, "#ffbd72", 7);
       updateHud();
-      if (score >= 12) endGame(true);
+      if (sectorCrystals >= crystalsPerSector) {
+        completeSector();
+        break;
+      }
     }
   }
 
   particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
   particles = particles.filter(p => p.life > 0);
+  hudFrame += dt;
+  if (hudFrame >= .1) {
+    hudFrame = 0;
+    updateHud();
+  }
+}
+
+function completeSector() {
+  credits += sector * 500;
+  burst(ship.x, ship.y, "#83d6d0", 36);
+  if (sector >= sectorNames.length) {
+    updateHud();
+    endGame(true);
+    return;
+  }
+
+  sector++;
+  sectorCrystals = 0;
+  shield = Math.min(100, shield + 22);
+  asteroids = [];
+  crystals = [];
+  for (let i = 0; i < 8 + sector; i++) spawnAsteroid(true);
+  for (let i = 0; i < 4; i++) spawnCrystal();
+  sectorToast.textContent = `SECTOR ${String(sector).padStart(2, "0")} — ${sectorNames[sector - 1]}`;
+  toastTimer = 2.2;
   updateHud();
 }
 
@@ -156,28 +233,37 @@ function endGame(won) {
   ended = true;
   resultEyebrow.textContent = won ? "NHIỆM VỤ HOÀN TẤT" : "TÀU ĐÃ MẤT LIÊN LẠC";
   resultTitle.textContent = won ? "VỀ ĐÍCH" : "THẤT BẠI";
+  resultSummary.textContent = `${totalCrystals} TINH THỂ  ·  ${credits.toLocaleString("vi-VN")} CR`;
   resultPanel.classList.add("visible");
 }
 
 function updateHud() {
-  document.getElementById("distanceValue").textContent = String(distance).padStart(6, "0").slice(0, 6);
+  document.getElementById("distanceValue").textContent = distance.toFixed(1).padStart(6, "0");
   document.getElementById("shieldValue").textContent = Math.max(0, shield) + "%";
   document.getElementById("shieldBar").style.width = Math.max(0, shield) + "%";
-  document.getElementById("crystalValue").textContent = score + " / 12";
-  document.getElementById("crystalBar").style.width = (score / 12 * 100) + "%";
+  document.getElementById("crystalValue").textContent = sectorCrystals + " / " + crystalsPerSector;
+  document.getElementById("crystalBar").style.width = (sectorCrystals / crystalsPerSector * 100) + "%";
+  rewardValue.textContent = credits.toLocaleString("vi-VN") + " CR";
+  missionName.textContent = `SECTOR ${String(sector).padStart(2, "0")} / ${String(sectorNames.length).padStart(2, "0")}`;
+  missionEyebrow.textContent = `SECTOR ${String(sector).padStart(2, "0")} / ${sectorNames[sector - 1]}`;
 }
 
 function draw() {
   ctx.fillStyle = "#090d0d";
   ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  if (shakeTimer > 0) {
+    const strength = shakeTimer * 13;
+    ctx.translate((Math.random() - .5) * strength, (Math.random() - .5) * strength);
+  }
 
   ctx.save();
   ctx.globalAlpha = .8;
   stars.forEach(s => {
-    s.x -= running ? .12 : .04;
+    s.x -= running ? (keys.shift ? 1.15 : .28) + Math.min(Math.hypot(ship.vx, ship.vy) / 500, .5) : .04;
     if (s.x < 0) s.x = W;
     ctx.fillStyle = `rgba(220,232,224,${s.a})`;
-    ctx.fillRect(s.x, s.y, s.r, s.r);
+    ctx.fillRect(s.x, s.y, s.r + (running && keys.shift ? 7 : 0), s.r);
   });
   ctx.restore();
 
@@ -204,6 +290,8 @@ function draw() {
     ctx.fill();
   });
   ctx.globalAlpha = 1;
+  ctx.restore();
+  damageFlash.classList.toggle("visible", damageTimer > 0);
 }
 
 function drawPlanet() {
@@ -267,7 +355,8 @@ function drawShipShape(active) {
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(0,0,30 + Math.sin(performance.now()/300)*2,0,6.28); ctx.stroke();
   ctx.fillStyle = "#ff7042";
-  ctx.beginPath(); ctx.moveTo(-24,-5); ctx.lineTo(-38,-2); ctx.lineTo(-24,2); ctx.closePath(); ctx.fill();
+  const flame = keys.shift ? 23 + Math.random() * 12 : 11 + Math.random() * 7;
+  ctx.beginPath(); ctx.moveTo(-24,-5); ctx.lineTo(-24-flame,0); ctx.lineTo(-24,5); ctx.closePath(); ctx.fill();
 }
 
 function drawAsteroid(a) {
@@ -294,6 +383,11 @@ function drawCrystal(c) {
   ctx.rotate(Math.sin(performance.now()/500+c.phase)*.15);
   ctx.shadowColor = "#ff7042";
   ctx.shadowBlur = 18;
+  ctx.strokeStyle = "rgba(255,112,66,.28)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(0, 0, 15 + Math.sin(performance.now()/220 + c.phase) * 2, 0, 6.28);
+  ctx.stroke();
   ctx.fillStyle = "#ff7042";
   ctx.beginPath();
   ctx.moveTo(0,-13); ctx.lineTo(8,-3); ctx.lineTo(5,10); ctx.lineTo(-6,11); ctx.lineTo(-9,-2); ctx.closePath();

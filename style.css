@@ -145,6 +145,7 @@ html, body {
   width: 205px;
 }
 .stat + .stat { margin-top: 17px; }
+.reward-stat { margin-top: 17px; }
 .stat-head {
   display: flex;
   justify-content: space-between;
@@ -261,6 +262,41 @@ html, body {
 .result-panel.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
 .result-panel h2 { margin: 0 0 28px; font-size: 64px; letter-spacing: -.06em; }
 .result-panel .launch-button { margin: auto; }
+.result-summary {
+  margin: -10px 0 24px;
+  color: rgba(232,230,220,.68);
+  font: 500 11px "DM Mono", monospace;
+  letter-spacing: .1em;
+}
+
+.sector-toast {
+  position: fixed;
+  z-index: 12;
+  top: 22%;
+  left: 50%;
+  padding: 12px 18px;
+  border: 1px solid rgba(131,214,208,.35);
+  background: rgba(7,9,9,.8);
+  color: var(--cyan);
+  font: 500 11px "DM Mono", monospace;
+  letter-spacing: .18em;
+  opacity: 0;
+  transform: translate(-50%, -8px);
+  transition: opacity .25s, transform .25s;
+  pointer-events: none;
+}
+.sector-toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+.damage-flash {
+  position: fixed;
+  z-index: 6;
+  inset: 0;
+  background: rgba(255,70,45,.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s;
+}
+.damage-flash.visible { opacity: 1; }
 
 .vignette {
   position: fixed;
@@ -278,7 +314,7 @@ html, body {
   width: 138px;
   height: 138px;
   display: block;
-  opacity: .72;
+  opacity: .86;
 }
 .boost-button {
   display: grid;
@@ -296,7 +332,8 @@ html, body {
   font: 700 12px "Manrope", sans-serif;
   touch-action: none;
   user-select: none;
-  opacity: .72;
+  opacity: .86;
+  color: var(--orange);
 }
 .touch-button,
 .boost-button {
@@ -313,6 +350,7 @@ html, body {
   height: 44px;
   border-radius: 50%;
   font: 700 12px "Manrope", sans-serif;
+  transition: background .12s, color .12s, transform .12s;
 }
 .touch-button:active,
 .touch-button.active,
@@ -328,28 +366,21 @@ html, body {
 
 @media (max-width: 700px) {
   .topbar { height: 68px; padding: 0 18px; }
-  .mission-status { display: none; }
+  .mission-status { left: auto; right: 66px; transform: none; font-size: 7px; letter-spacing: .04em; white-space: nowrap; }
   .telemetry { left: 18px; top: 88px; }
   .distance { font-size: 28px; }
   .stats { right: 18px; top: 88px; width: 150px; }
+  .stat + .stat, .reward-stat { margin-top: 12px; }
   .briefing { left: 22px; width: calc(100% - 44px); }
   .briefing h1 { font-size: 72px; }
   .brief-copy { width: 280px; }
   .controls { display: none; }
   .vignette { box-shadow: inset 0 0 100px 20px rgba(0,0,0,.65); }
-  .touch-controls {
-    position: fixed;
-    z-index: 11;
-    left: 18px;
-    bottom: 18px;
-    width: 138px;
-    height: 138px;
-    display: block;
-  }
+  .touch-controls { left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); transform: scale(.92); transform-origin: bottom left; }
   .touch-button,
   .boost-button {
-    width: 44px;
-    height: 44px;
+    width: 50px;
+    height: 50px;
     border: 1px solid rgba(232,230,220,.28);
     border-radius: 50%;
     background: rgba(7,9,9,.72);
@@ -362,18 +393,19 @@ html, body {
   .touch-button.active {
     background: var(--orange);
     color: #101010;
+    transform: scale(.94);
   }
-  .touch-up { position: absolute; left: 47px; top: 0; }
-  .touch-left { position: absolute; left: 0; top: 47px; }
-  .touch-down { position: absolute; left: 47px; bottom: 0; }
-  .touch-right { position: absolute; right: 0; top: 47px; }
+  .touch-up { left: 44px; top: 0; }
+  .touch-left { left: 0; top: 44px; }
+  .touch-down { left: 44px; bottom: 0; }
+  .touch-right { right: 0; top: 44px; }
   .boost-button {
     position: fixed;
     z-index: 11;
-    right: 18px;
-    bottom: 42px;
-    width: 72px;
-    height: 72px;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(26px, env(safe-area-inset-bottom));
+    width: 78px;
+    height: 78px;
     display: grid;
     place-items: center;
     border-color: rgba(255,90,31,.55);
@@ -384,4 +416,10 @@ html, body {
     background: var(--orange);
     color: #101010;
   }
+  .result-panel { width: calc(100% - 40px); }
+  .result-panel h2 { font-size: 52px; }
+}
+
+@media (max-width: 360px) {
+  .mission-status { display: none; }
 }
