@@ -54,6 +54,7 @@ function resetGame() {
   updateHud();
   resultPanel.classList.remove("visible");
   briefing.classList.add("hidden");
+  canvas.focus();
 }
 
 function spawnAsteroid(initial = false) {
@@ -310,8 +311,35 @@ function loop(now) {
 }
 
 addEventListener("resize", resize);
-addEventListener("keydown", e => { keys[e.key.toLower()] = true; if ([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(e.key.toLower())) e.preventDefault(); });
-addEventListener("keyup", e => { keys[e.key.toLower()] = false; });
+function setKeyboardKey(event, pressed) {
+  const code = event.code || "";
+  const key = event.key ? event.key.toLowerCase() : "";
+  const mappedKeys = [
+    code === "KeyW" || key === "w",
+    code === "KeyA" || key === "a",
+    code === "KeyS" || key === "s",
+    code === "KeyD" || key === "d",
+    code === "ArrowUp" || key === "arrowup",
+    code === "ArrowLeft" || key === "arrowleft",
+    code === "ArrowDown" || key === "arrowdown",
+    code === "ArrowRight" || key === "arrowright",
+    code === "ShiftLeft" || code === "ShiftRight" || key === "shift"
+  ];
+  if (!mappedKeys.some(Boolean)) return;
+
+  if (code === "KeyW" || key === "w" || code === "ArrowUp" || key === "arrowup") keys.w = pressed;
+  if (code === "KeyA" || key === "a" || code === "ArrowLeft" || key === "arrowleft") keys.a = pressed;
+  if (code === "KeyS" || key === "s" || code === "ArrowDown" || key === "arrowdown") keys.s = pressed;
+  if (code === "KeyD" || key === "d" || code === "ArrowRight" || key === "arrowright") keys.d = pressed;
+  if (code === "ShiftLeft" || code === "ShiftRight" || key === "shift") keys.shift = pressed;
+  event.preventDefault();
+}
+
+addEventListener("keydown", event => setKeyboardKey(event, true));
+addEventListener("keyup", event => setKeyboardKey(event, false));
+addEventListener("blur", () => {
+  Object.keys(keys).forEach(key => { keys[key] = false; });
+});
 launchButton.addEventListener("click", resetGame);
 restartButton.addEventListener("click", resetGame);
 
